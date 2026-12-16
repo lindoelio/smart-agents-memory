@@ -4,6 +4,41 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] — 2026-12-16
+
+First stable release: the entry format, projection formats and CLI
+surface are now the compatibility contract described in AGENTS.md.
+
+### Added
+
+- **LLM session header and client identity.** `llm_session_id` (or
+  `SMART_AGENTS_MEMORY_LLM_SESSION_ID`) sends `x-opencode-session` on LLM
+  requests, and the adapter identifies itself with the product user agent.
+  OpenCode Go accepts the requests with a key named by `llm_key_env`.
+- **`brief --project` diagnostics.** An unknown explicit project lists the
+  known projects (from entries and project notes); a project that exists only
+  in worktree-scoped entries points to `--worktree <id>`; a hot-only project
+  is reported instead of "not found".
+
+### Changed
+
+- **Project notes use the repository slug.** `projects/<repo-slug>.md` and
+  `projects/<repo-slug>@<worktree>.md` share the key of `project` in
+  entries; there is no alias for a human note name. Existing stores may need
+  the note renamed (documented in `docs/MIGRATION.md`).
+- `brief --project` accepts gateways without the optional project-note
+  capabilities and renders the scoped entries alone when no note exists.
+- The LLM HTTP client timeout is 180 seconds, including the fallback client
+  when `HTTP` is nil.
+- The semantic Dream prompt declares the exact operation schema and only
+  merges entries that state the same rule or fact.
+
+### Fixed
+
+- `brief --project` no longer reports a project as not found when it exists
+  only in worktree-scoped or hot-tier entries.
+- Worktree-scoped entries are not mixed into the `## Project` section.
+
 ## [0.4.1] — 2026-11-25
 
 ### Fixed

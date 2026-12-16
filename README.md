@@ -91,7 +91,7 @@ If `.gitignore` excludes `.agents`, re-include `.agents/memory/`.
 smart-agents-memory search "neon"           # find something
 smart-agents-memory brief                   # the hot tier, the active repo/worktree
 smart-agents-memory brief --global          # ignore project/worktree detection
-smart-agents-memory brief --project my-app  # + the notes of a project
+smart-agents-memory brief --project my-app  # + the note and entries of a repository slug
 smart-agents-memory add --scope lesson \
   --title "Short title" \
   --body "Rule... Why..."                   # record something durable
@@ -140,7 +140,9 @@ is configured); when it is on and no URL is set, the local
 `smart-llm-gateway` is the default, and OpenAI is used when the key
 environment variable exists. A key exported for another tool does not enable
 the client by itself. The configuration stores the **name** of the key
-variable, never the key:
+variable, never the key. Set `llm_session_id` when the endpoint routes by a
+session header: the adapter sends it as `x-opencode-session` (required by
+OpenCode Go) and identifies itself with the product's user agent:
 
 ```json
 {
@@ -148,7 +150,8 @@ variable, never the key:
   "llm_enabled": true,
   "llm_base_url": "http://127.0.0.1:8080/v1",
   "llm_model": "gpt-4o-mini",
-  "llm_key_env": "SMART_AGENTS_MEMORY_LLM_API_KEY"
+  "llm_key_env": "SMART_AGENTS_MEMORY_LLM_API_KEY",
+  "llm_session_id": "smart-agents-memory"
 }
 ```
 

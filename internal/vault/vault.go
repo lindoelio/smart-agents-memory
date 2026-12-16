@@ -153,6 +153,9 @@ type Config struct {
 	LLMModel string `json:"llm_model,omitempty"`
 	// LLMKeyEnv is the environment variable holding the key, never the key.
 	LLMKeyEnv string `json:"llm_key_env,omitempty"`
+	// LLMSessionID is sent as x-opencode-session when set; OpenCode Go
+	// requires a stable session header for routing.
+	LLMSessionID string `json:"llm_session_id,omitempty"`
 	// WatchDirs are extra transcript directories for `watch`.
 	WatchDirs []string `json:"watch_dirs,omitempty"`
 	// SyncRoots overrides the roots of a built-in sync source, by source ID.

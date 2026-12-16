@@ -518,6 +518,36 @@ func TestBriefExplicitProjectStillWarns(t *testing.T) {
 	}
 }
 
+func TestBriefExplicitWorktreeOnlyProjectPointsToTheWorktree(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("HOME", t.TempDir())
+	if code, _, errOut := run(t, "--vault", "obsidian", "--memory-home", root,
+		"add", "--scope", "project", "--project", "demo", "--worktree", "feature",
+		"--title", "A branch decision", "--body", "Branch body."); code != 0 {
+		t.Fatalf("cannot create the entry: %s", errOut)
+	}
+	code, out, errOut := run(t, "--vault", "obsidian", "--memory-home", root, "brief", "--project", "demo")
+	if code != 0 {
+		t.Fatalf("the exit code is %d: %s", code, errOut)
+	}
+	if strings.Contains(errOut, "not found") {
+		t.Fatalf("a known project was reported as missing: %q", errOut)
+	}
+	if !strings.Contains(errOut, "project 'demo' has only worktree-scoped entries: feature; pass --worktree <id>") {
+		t.Fatalf("the warning is %q", errOut)
+	}
+	if strings.Contains(out, "## Project: demo") || strings.Contains(out, "Branch body.") {
+		t.Fatalf("the worktree body leaked into the project section:\n%s", out)
+	}
+	code, _, errOut = run(t, "--vault", "obsidian", "--memory-home", root, "brief", "--project", "missing")
+	if code != 0 {
+		t.Fatalf("the exit code is %d: %s", code, errOut)
+	}
+	if !strings.Contains(errOut, "project 'missing' not found — known projects: demo") {
+		t.Fatalf("the unknown-project warning is %q", errOut)
+	}
+}
+
 func TestPruneWorktreesDefaultsToDryRun(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("HOME", t.TempDir())

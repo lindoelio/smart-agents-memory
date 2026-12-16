@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -171,11 +172,18 @@ func (a *App) Brief(ctx context.Context, opts BriefOptions) (string, error) {
 	}
 
 	if vaultReady && project != "" {
-		holder, ok := a.Vault.(vault.ProjectNotes)
-		if !ok {
-			return "", fmt.Errorf("the %s gateway does not keep project notes", a.Vault.Kind())
+		var notes string
+		var found bool
+		// Project notes are optional context: a gateway without them still
+		// shows the entries scoped to the project.
+		if holder, ok := a.Vault.(vault.ProjectNotes); ok {
+			var err error
+			notes, found, err = holder.ProjectNote(ctx, project)
+			if err != nil {
+				return "", err
+			}
 		}
-		notes, found, err := holder.ProjectNote(ctx, project)
+		noteNames, err := a.projectNoteNames(ctx)
 		if err != nil {
 			return "", err
 		}
@@ -187,8 +195,23 @@ func (a *App) Brief(ctx context.Context, opts BriefOptions) (string, error) {
 			}
 			section += renderScopedEntries(entries)
 			parts = append(parts, section)
-		} else if explicit {
-			fmt.Fprintf(a.Err, "project '%s' not found\n", project)
+		}
+		if explicit && len(entries) == 0 {
+			worktrees := projectWorktrees(corpus, noteNames, project)
+			switch {
+			case len(worktrees) > 0:
+				fmt.Fprintf(a.Err, "project '%s' has only worktree-scoped entries: %s; pass --worktree <id>\n",
+					project, strings.Join(worktrees, ", "))
+			case !found && projectHasEntries(corpus, project):
+				fmt.Fprintf(a.Err, "project '%s' has only hot-tier entries (already shown above)\n", project)
+			case !found && !projectHasNoteName(noteNames, project):
+				known := knownProjectNames(corpus, noteNames)
+				if len(known) > 0 {
+					fmt.Fprintf(a.Err, "project '%s' not found — known projects: %s\n", project, strings.Join(known, ", "))
+				} else {
+					fmt.Fprintf(a.Err, "project '%s' not found\n", project)
+				}
+			}
 		}
 	}
 
@@ -237,6 +260,92 @@ func mergeUnique(existing, added []string) []string {
 		seen[value] = true
 		out = append(out, value)
 	}
+	return out
+}
+
+// projectNoteNames lists the stored project and worktree notes. The
+// capability is optional: a gateway without project notes has none.
+func (a *App) projectNoteNames(ctx context.Context) ([]string, error) {
+	lister, ok := a.Vault.(vault.ProjectNoteLister)
+	if !ok {
+		return nil, nil
+	}
+	names, err := lister.ProjectNoteNames(ctx)
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(names)
+	return names, nil
+}
+
+// projectHasEntries reports whether any entry belongs to the project,
+// regardless of worktree or tier.
+func projectHasEntries(corpus []memory.Entry, project string) bool {
+	for _, e := range corpus {
+		if e.Project == project {
+			return true
+		}
+	}
+	return false
+}
+
+// projectWorktrees lists the worktree ids the project has entries or notes
+// for, sorted.
+func projectWorktrees(corpus []memory.Entry, noteNames []string, project string) []string {
+	seen := map[string]bool{}
+	for _, e := range corpus {
+		if e.Project == project && e.Worktree != "" {
+			seen[e.Worktree] = true
+		}
+	}
+	prefix := project + "@"
+	for _, name := range noteNames {
+		if !strings.HasPrefix(name, prefix) {
+			continue
+		}
+		if worktree := strings.TrimPrefix(name, prefix); worktree != "" && validScopeName(worktree) {
+			seen[worktree] = true
+		}
+	}
+	return sortedKeys(seen)
+}
+
+// projectHasNoteName reports whether the project note itself exists by
+// name. Worktree notes are reported through projectWorktrees instead.
+func projectHasNoteName(noteNames []string, project string) bool {
+	for _, name := range noteNames {
+		if name == project {
+			return true
+		}
+	}
+	return false
+}
+
+// knownProjectNames merges the entry projects and the note names, dropping
+// the worktree suffix from <project>@<worktree>.
+func knownProjectNames(corpus []memory.Entry, noteNames []string) []string {
+	seen := map[string]bool{}
+	for _, e := range corpus {
+		if e.Project != "" {
+			seen[e.Project] = true
+		}
+	}
+	for _, name := range noteNames {
+		project, _, _ := strings.Cut(name, "@")
+		if project != "" {
+			seen[project] = true
+		}
+	}
+	return sortedKeys(seen)
+}
+
+// sortedKeys returns the keys of a set in lexical order.
+func sortedKeys(set map[string]bool) []string {
+	out := make([]string, 0, len(set))
+	for key := range set {
+		out = append(out, key)
+	}
+	sort.Strings(out)
 	return out
 }
 

@@ -15,17 +15,26 @@ import (
 	"time"
 
 	"github.com/lindoelio/smart-agents-memory/internal/llm"
+	"github.com/lindoelio/smart-agents-memory/internal/version"
 )
 
 // DefaultKeyEnv is the environment variable holding the API key.
 const DefaultKeyEnv = "SMART_AGENTS_MEMORY_LLM_API_KEY"
+
+// defaultTimeout leaves room for consolidation requests: Dream sends whole
+// groups of entries, and reasoning models can take longer than a small
+// completion to answer them.
+const defaultTimeout = 180 * time.Second
 
 // Client is an OpenAI-compatible JSON client.
 type Client struct {
 	BaseURL string
 	Model   string
 	KeyEnv  string
-	HTTP    *http.Client
+	// SessionID is sent as x-opencode-session when non-empty. OpenCode Go
+	// requires a stable session header so requests can be routed.
+	SessionID string
+	HTTP      *http.Client
 }
 
 // New builds a client. An empty base URL selects the local gateway unless
@@ -37,7 +46,16 @@ func New(baseURL, model, keyEnv string) *Client {
 	if model == "" {
 		model = "gpt-4o-mini"
 	}
-	return &Client{BaseURL: baseURL, Model: model, KeyEnv: keyEnv, HTTP: &http.Client{Timeout: 30 * time.Second}}
+	return &Client{BaseURL: baseURL, Model: model, KeyEnv: keyEnv, HTTP: &http.Client{Timeout: defaultTimeout}}
+}
+
+// httpClient returns the configured HTTP client, or a default one with the
+// same timeout the constructor applies.
+func (c *Client) httpClient() *http.Client {
+	if c.HTTP != nil {
+		return c.HTTP
+	}
+	return &http.Client{Timeout: defaultTimeout}
 }
 
 // Kind names the adapter.
@@ -71,13 +89,16 @@ func (c *Client) CompleteJSON(ctx context.Context, req llm.Request, out any) err
 		return err
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
+	// Providers such as OpenCode Go ask clients to identify themselves
+	// instead of sending a generic HTTP-library user agent.
+	httpReq.Header.Set("User-Agent", version.UserAgent)
 	if key != "" {
 		httpReq.Header.Set("Authorization", "Bearer "+key)
 	}
-	client := c.HTTP
-	if client == nil {
-		client = &http.Client{Timeout: 30 * time.Second}
+	if c.SessionID != "" {
+		httpReq.Header.Set("x-opencode-session", c.SessionID)
 	}
+	client := c.httpClient()
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		return err

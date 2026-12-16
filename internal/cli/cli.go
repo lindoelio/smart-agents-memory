@@ -139,7 +139,9 @@ func build(opts config.Options, out, errOut io.Writer) (*app.App, error) {
 	// An ambient API-key variable alone does not, so a key exported for
 	// another tool never turns a local command into a network call.
 	if cfg.LLMEnabled || cfg.LLMBaseURL != "" || cfg.LLMModel != "" {
-		a.LLM = llmopenai.New(cfg.LLMBaseURL, cfg.LLMModel, cfg.LLMKeyEnv)
+		client := llmopenai.New(cfg.LLMBaseURL, cfg.LLMModel, cfg.LLMKeyEnv)
+		client.SessionID = cfg.LLMSessionID
+		a.LLM = client
 	}
 	return a, nil
 }
@@ -232,8 +234,8 @@ func searchAndPrint(ctx context.Context, a *app.App, query string, limit int, ou
 // cmdBrief prints the context package.
 func cmdBrief(ctx context.Context, opts config.Options, args []string, out, errOut io.Writer) int {
 	fs := newFlagSet("brief", out, errOut, &opts)
-	project := fs.String("project", "", "notes of a project")
-	worktree := fs.String("worktree", "", "notes of a project worktree")
+	project := fs.String("project", "", "repository slug of a project")
+	worktree := fs.String("worktree", "", "worktree id of a project")
 	global := fs.Bool("global", false, "disable repository auto-detection")
 	query := fs.String("query", "", "also search for this")
 	limit := fs.Int("limit", 20, "maximum number of results")
@@ -287,7 +289,7 @@ func cmdAdd(ctx context.Context, opts config.Options, args []string, out, errOut
 	fs.Var(scenarios, "scenario", "usage scenario (repeatable or comma separated)")
 	pinned := fs.Bool("pinned", false, "protect the entry from automated edits")
 	team := fs.Bool("team", false, "write to the Git-backed team memory")
-	project := fs.String("project", "", "repository or project slug")
+	project := fs.String("project", "", "repository slug of the project")
 	worktree := fs.String("worktree", "", "worktree id, or auto")
 	force := fs.Bool("force", false, "write even when the title already exists")
 	allow := fs.Bool("allow-other-language", false, "skip the English-default warning")

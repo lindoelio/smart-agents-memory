@@ -118,6 +118,22 @@ func TestANilHTTPClientIsReplaced(t *testing.T) {
 	}
 }
 
+func TestTheFallbackHTTPClientUsesTheDefaultTimeout(t *testing.T) {
+	client := New("http://example.test/v1", "a-model", "TEST_FALLBACK_TIMEOUT_KEY")
+	if got := client.httpClient().Timeout; got != defaultTimeout {
+		t.Fatalf("the constructor timeout is %s, want %s", got, defaultTimeout)
+	}
+	client.HTTP = nil
+	if got := client.httpClient().Timeout; got != defaultTimeout {
+		t.Fatalf("the fallback timeout is %s, want %s", got, defaultTimeout)
+	}
+	custom := &http.Client{Timeout: time.Second}
+	client.HTTP = custom
+	if got := client.httpClient(); got != custom {
+		t.Fatalf("the configured HTTP client was replaced: %p", got)
+	}
+}
+
 func TestABadRequestURLIsAnError(t *testing.T) {
 	client := New("://bad url", "a-model", "TEST_BAD_URL_KEY")
 	if err := client.CompleteJSON(context.Background(), llm.Request{}, &map[string]any{}); err == nil {

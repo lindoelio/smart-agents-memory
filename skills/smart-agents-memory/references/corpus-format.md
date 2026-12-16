@@ -73,9 +73,11 @@ folder is read as pinned even without the property.
 ## Project and worktree scope
 
 `project` is the repository slug. `worktree` is the linked worktree id and
-is present only for branch-local notes. The project note lives at
-`projects/<project>.md`; the worktree note at
-`projects/<project>@<worktree>.md`.
+is present only for branch-local notes. Project notes use the same repository
+slug as the key: the project note lives at
+`projects/<repo-slug>.md`; the worktree note at
+`projects/<repo-slug>@<worktree>.md`. There is no alias for a human project
+name: rename the note to the repository slug.
 
 A project decision is repository-wide by default. Use the worktree only when
 the fact is specific to that branch or checkout.

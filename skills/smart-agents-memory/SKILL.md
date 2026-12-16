@@ -51,7 +51,7 @@ command, **verify it still exists** before acting.
 smart-agents-memory search "neon"           # search the whole corpus
 smart-agents-memory brief                   # profile + index + active repo/worktree
 smart-agents-memory brief --global          # ignore the working directory
-smart-agents-memory brief --project <slug>  # another project
+smart-agents-memory brief --project <repo-slug>  # another project
 smart-agents-memory recall --tree           # the category router
 smart-agents-memory recall --query "flaky test"
 smart-agents-memory recall --category testing_standard
@@ -156,8 +156,9 @@ that always exits zero. Extraction never writes hot or pinned memories.
 ### Project and worktree scope
 
 `brief` detects the repository and the linked worktree from the working
-directory. Use `--global` to ignore them and `--project <slug>` for another
-repository.
+directory. Use `--global` to ignore them and `--project <repo-slug>` for
+another repository. Notes live at `projects/<repo-slug>.md` and
+`projects/<repo-slug>@<worktree>.md`; there is no alias for a human name.
 
 A project decision is repository-wide. A note that only applies to the
 current branch needs `--worktree auto`. When a worktree is removed, `doctor`

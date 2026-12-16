@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/lindoelio/smart-agents-memory/internal/llm"
+	"github.com/lindoelio/smart-agents-memory/internal/version"
 )
 
 func TestCompleteJSONStripsMarkdownFence(t *testing.T) {
@@ -48,6 +49,31 @@ func TestCompleteJSONStripsMarkdownFence(t *testing.T) {
 	}
 	if len(out.Refs) != 1 || out.Refs[0] != "lesson:a" {
 		t.Fatalf("the refs are %v", out.Refs)
+	}
+}
+
+func TestCompleteJSONIdentifiesTheClientAndSendsTheSession(t *testing.T) {
+	for name, session := range map[string]string{
+		"with session": "smart-agents-memory",
+		"no session":   "",
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if got := r.Header.Get("User-Agent"); got != version.UserAgent {
+					t.Fatalf("the user agent is %q, want %q", got, version.UserAgent)
+				}
+				if got := r.Header.Get("x-opencode-session"); got != session {
+					t.Fatalf("the session header is %q, want %q", got, session)
+				}
+				_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"{}"}}]}`))
+			}))
+			defer server.Close()
+			client := New(server.URL, "test-model", "TEST_LLM_KEY")
+			client.SessionID = session
+			if err := client.CompleteJSON(context.Background(), llm.Request{}, &map[string]any{}); err != nil {
+				t.Fatal(err)
+			}
+		})
 	}
 }
 

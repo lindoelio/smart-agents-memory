@@ -1134,6 +1134,198 @@ func TestBriefExplicitProjectStillWarns(t *testing.T) {
 	if !strings.Contains(h.err.String(), "project 'missing' not found") {
 		t.Fatalf("the explicit project did not warn: %q", h.err.String())
 	}
+	if strings.Contains(h.err.String(), "known projects") {
+		t.Fatalf("an empty store listed known projects: %q", h.err.String())
+	}
+}
+
+func writeProjectNoteForTest(t *testing.T, h *harness, name, body string) {
+	t.Helper()
+	dir := filepath.Join(h.root, "projects")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name+".md"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBriefExplicitProjectShowsScopedEntriesWithoutANote(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	ctx := context.Background()
+	if _, err := h.app.Add(ctx, app.AddOptions{
+		Scope: "project", Title: "A project decision", Body: "project body", Project: "demo",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	text, err := h.app.Brief(ctx, app.BriefOptions{Project: "demo", ProjectExplicit: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, "## Project: demo") || !strings.Contains(text, "project body") {
+		t.Fatalf("the brief is missing the project entries:\n%s", text)
+	}
+	if strings.Contains(h.err.String(), "not found") || strings.Contains(h.err.String(), "worktree-scoped") {
+		t.Fatalf("a known project was reported as missing: %q", h.err.String())
+	}
+}
+
+func TestBriefExplicitProjectWithOnlyWorktreeEntriesPointsToWorktree(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	ctx := context.Background()
+	for _, worktree := range []string{"zeta", "alpha"} {
+		if _, err := h.app.Add(ctx, app.AddOptions{
+			Scope: "project", Title: "Branch decision " + worktree,
+			Body: "worktree body " + worktree, Project: "demo", Worktree: worktree,
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	text, err := h.app.Brief(ctx, app.BriefOptions{Project: "demo", ProjectExplicit: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "project 'demo' has only worktree-scoped entries: alpha, zeta; pass --worktree <id>"
+	if !strings.Contains(h.err.String(), want) {
+		t.Fatalf("the warning is %q, want %q", h.err.String(), want)
+	}
+	if strings.Contains(h.err.String(), "not found") {
+		t.Fatalf("a worktree-scoped project was reported as missing: %q", h.err.String())
+	}
+	if strings.Contains(text, "## Project: demo") || strings.Contains(text, "worktree body") {
+		t.Fatalf("worktree entries leaked into the project section:\n%s", text)
+	}
+}
+
+func TestBriefExplicitProjectWithNoteAndOnlyWorktreeEntriesShowsBoth(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	ctx := context.Background()
+	writeProjectNoteForTest(t, h, "demo", "# Demo\n\nThe project notes.")
+	writeProjectNoteForTest(t, h, "demo@beta", "A worktree note.")
+	if _, err := h.app.Add(ctx, app.AddOptions{
+		Scope: "project", Title: "Branch decision", Body: "worktree body", Project: "demo", Worktree: "alpha",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	text, err := h.app.Brief(ctx, app.BriefOptions{Project: "demo", ProjectExplicit: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, "The project notes.") || !strings.Contains(text, "## Project: demo") {
+		t.Fatalf("the project note is missing:\n%s", text)
+	}
+	want := "project 'demo' has only worktree-scoped entries: alpha, beta; pass --worktree <id>"
+	if !strings.Contains(h.err.String(), want) {
+		t.Fatalf("the warning is %q, want %q", h.err.String(), want)
+	}
+	if strings.Contains(text, "worktree body") {
+		t.Fatalf("the worktree entry leaked into the project section:\n%s", text)
+	}
+}
+
+func TestBriefExplicitHotOnlyProjectDoesNotSayNotFound(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	ctx := context.Background()
+	if _, err := h.app.Add(ctx, app.AddOptions{
+		Scope: "project", Title: "A hot project decision", Body: "hot project body",
+		Project: "demo", Tier: "hot",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	text, err := h.app.Brief(ctx, app.BriefOptions{Project: "demo", ProjectExplicit: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(h.err.String(), "project 'demo' has only hot-tier entries") {
+		t.Fatalf("the warning is %q", h.err.String())
+	}
+	if strings.Contains(h.err.String(), "not found") {
+		t.Fatalf("a hot-only project was reported as missing: %q", h.err.String())
+	}
+	if strings.Contains(text, "## Project: demo") {
+		t.Fatalf("a hot-only project rendered a cold project section:\n%s", text)
+	}
+}
+
+func TestBriefExplicitUnknownProjectListsKnownProjects(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	ctx := context.Background()
+	if _, err := h.app.Add(ctx, app.AddOptions{
+		Scope: "lesson", Title: "A global lesson", Body: "global body",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.app.Add(ctx, app.AddOptions{
+		Scope: "project", Title: "A repo decision", Body: "repo body", Project: "repo-app",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	writeProjectNoteForTest(t, h, "alpha", "Alpha note.")
+	writeProjectNoteForTest(t, h, "beta@feature", "Beta worktree note.")
+	_, err := h.app.Brief(ctx, app.BriefOptions{Project: "missing", ProjectExplicit: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "project 'missing' not found — known projects: alpha, beta, repo-app"
+	if !strings.Contains(h.err.String(), want) {
+		t.Fatalf("the warning is %q, want %q", h.err.String(), want)
+	}
+}
+
+func TestBriefAutoDetectionUsesTheRepoSlugNote(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	ctx := context.Background()
+	repo := filepath.Join(t.TempDir(), "dizer-app")
+	if err := os.MkdirAll(filepath.Join(repo, ".git"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeProjectNoteForTest(t, h, "dizer-app", "# Dizer\n\nThe slug note.")
+	writeProjectNoteForTest(t, h, "dizer", "# Dizer\n\nThe human note.")
+	text, err := h.app.Brief(ctx, app.BriefOptions{CWD: repo})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, "The slug note.") {
+		t.Fatalf("the brief did not read the repo slug note:\n%s", text)
+	}
+	if strings.Contains(text, "The human note.") {
+		t.Fatalf("the brief read a note named after the human name:\n%s", text)
+	}
+	if strings.Contains(h.err.String(), "not found") {
+		t.Fatalf("auto-detection warned: %q", h.err.String())
+	}
+}
+
+func TestBriefWithOnlyNoteNamesKnowsTheProject(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	ctx := context.Background()
+	h.app.Vault = &noteListerOnlyVault{Vault: h.app.Vault, names: []string{"my-app", "my-app@bad/name"}}
+	text, err := h.app.Brief(ctx, app.BriefOptions{Project: "my-app", ProjectExplicit: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(h.err.String(), "not found") {
+		t.Fatalf("a project with a note name was reported as missing: %q", h.err.String())
+	}
+	if strings.Contains(text, "## Project: my-app") {
+		t.Fatalf("a gateway without note bodies rendered one:\n%s", text)
+	}
+	// A gateway that can list notes but not read them still reports the
+	// worktree note's worktree.
+	h.err.Reset()
+	if _, err := h.app.Brief(ctx, app.BriefOptions{Project: "other", ProjectExplicit: true}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(h.err.String(), "not found — known projects: my-app") {
+		t.Fatalf("the warning is %q", h.err.String())
+	}
+	h.app.Vault = &noteListerOnlyVault{Vault: h.app.Vault, names: []string{"demo@feature"}}
+	if _, err := h.app.Brief(ctx, app.BriefOptions{Project: "demo", ProjectExplicit: true}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(h.err.String(), "worktree-scoped entries: feature") {
+		t.Fatalf("the worktree note was ignored: %q", h.err.String())
+	}
 }
 
 func TestBriefGlobalSkipsAutoDetection(t *testing.T) {
@@ -1736,12 +1928,38 @@ func TestBriefListsTheCorpus(t *testing.T) {
 	}
 }
 
-func TestAGatewayWithoutProjectNotesSaysSo(t *testing.T) {
+func TestBriefWithoutProjectNotesStillShowsTheEntries(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	ctx := context.Background()
+	if _, err := h.app.Add(ctx, app.AddOptions{
+		Scope: "project", Title: "A project decision", Body: "project body", Project: "my-app",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// Exposing only the base Vault hides the optional project-note
+	// capabilities of the real gateway.
+	h.app.Vault = struct{ vault.Vault }{h.app.Vault}
+	text, err := h.app.Brief(ctx, app.BriefOptions{Project: "my-app", ProjectExplicit: true})
+	if err != nil {
+		t.Fatalf("a gateway without project notes failed: %v", err)
+	}
+	if !strings.Contains(text, "## Project: my-app") || !strings.Contains(text, "project body") {
+		t.Fatalf("the brief lost the scoped entries:\n%s", text)
+	}
+	if strings.Contains(h.err.String(), "not found") {
+		t.Fatalf("the known project was reported as missing: %q", h.err.String())
+	}
+}
+
+func TestBriefWithoutProjectNotesWarnsAnUnknownProject(t *testing.T) {
 	h := newHarness(t, "obsidian")
 	h.app.Vault = bareVault{}
 	_, err := h.app.Brief(context.Background(), app.BriefOptions{Project: "my-app", ProjectExplicit: true})
-	if err == nil || !strings.Contains(err.Error(), "does not keep project notes") {
-		t.Fatalf("the error is %v", err)
+	if err != nil {
+		t.Fatalf("a gateway without project notes failed: %v", err)
+	}
+	if !strings.Contains(h.err.String(), "project 'my-app' not found") {
+		t.Fatalf("the warning is %q", h.err.String())
 	}
 }
 

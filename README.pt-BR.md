@@ -89,7 +89,7 @@ SQLite se preferir um único arquivo.
 smart-agents-memory search "neon"           # encontrar algo
 smart-agents-memory brief                   # o hot tier, o repo/worktree ativo
 smart-agents-memory brief --global          # ignora a detecção de projeto/worktree
-smart-agents-memory brief --project meu-app # + as notas de um projeto
+smart-agents-memory brief --project meu-app # + a nota e as entries de um repo slug
 smart-agents-memory add --scope lesson \
   --title "Título curto" \
   --body "Regra... Por quê..."               # registrar algo durável
@@ -137,7 +137,10 @@ com OpenAI. O cliente fica desligado até `llm_enabled` ser true (ou uma URL
 ou modelo ser configurado); quando ligado e sem URL, o `smart-llm-gateway`
 local é o padrão, e a OpenAI é usada quando a variável da chave existe. Uma
 chave exportada para outra ferramenta não liga o cliente sozinha. A
-configuração guarda o **nome** da variável, nunca a chave:
+configuração guarda o **nome** da variável, nunca a chave. Defina
+`llm_session_id` quando o endpoint roteia por cabeçalho de sessão: o adaptador
+o envia como `x-opencode-session` (exigido pelo OpenCode Go) e se identifica
+com o user agent do produto:
 
 ```json
 {
@@ -145,7 +148,8 @@ configuração guarda o **nome** da variável, nunca a chave:
   "llm_enabled": true,
   "llm_base_url": "http://127.0.0.1:8080/v1",
   "llm_model": "gpt-4o-mini",
-  "llm_key_env": "SMART_AGENTS_MEMORY_LLM_API_KEY"
+  "llm_key_env": "SMART_AGENTS_MEMORY_LLM_API_KEY",
+  "llm_session_id": "smart-agents-memory"
 }
 ```
 

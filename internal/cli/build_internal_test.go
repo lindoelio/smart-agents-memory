@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/lindoelio/smart-agents-memory/internal/config"
+	llmopenai "github.com/lindoelio/smart-agents-memory/internal/llm/openai"
 )
 
 func TestBuildEnablesTheLLMFromTheToggle(t *testing.T) {
@@ -18,7 +19,7 @@ func TestBuildEnablesTheLLMFromTheToggle(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(home, "config.json")
-	body := `{"vault":"obsidian","memory_home":"` + store + `","llm_enabled":true}`
+	body := `{"vault":"obsidian","memory_home":"` + store + `","llm_enabled":true,"llm_session_id":"sam-dream"}`
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -28,6 +29,9 @@ func TestBuildEnablesTheLLMFromTheToggle(t *testing.T) {
 	}
 	if a.LLM == nil || a.LLM.Kind() != "openai" {
 		t.Fatalf("the toggle did not enable the openai client: %+v", a.LLM)
+	}
+	if client, ok := a.LLM.(*llmopenai.Client); !ok || client.SessionID != "sam-dream" {
+		t.Fatalf("the session id was not wired into the client: %+v", a.LLM)
 	}
 }
 

@@ -39,6 +39,8 @@ const (
 	EnvLLMModel = "SMART_AGENTS_MEMORY_LLM_MODEL"
 	// EnvLLMKeyEnv names the variable that holds the LLM key.
 	EnvLLMKeyEnv = "SMART_AGENTS_MEMORY_LLM_KEY_ENV"
+	// EnvLLMSessionID overrides the session header value.
+	EnvLLMSessionID = "SMART_AGENTS_MEMORY_LLM_SESSION_ID"
 	// DefaultLLMKeyEnv is the default variable holding the LLM key.
 	DefaultLLMKeyEnv = "SMART_AGENTS_MEMORY_LLM_API_KEY"
 )
@@ -83,6 +85,9 @@ type File struct {
 	LLMModel string `json:"llm_model,omitempty"`
 	// LLMKeyEnv is the environment variable holding the key, never the key.
 	LLMKeyEnv string `json:"llm_key_env,omitempty"`
+	// LLMSessionID is sent as x-opencode-session when set; OpenCode Go
+	// requires a stable session header for routing.
+	LLMSessionID string `json:"llm_session_id,omitempty"`
 	// WatchDirs are extra transcript directories for `watch`.
 	WatchDirs []string `json:"watch_dirs,omitempty"`
 	// SyncRoots overrides the roots of a built-in sync source, by source ID.
@@ -169,6 +174,7 @@ func Resolve(opts Options) (vault.Config, string, error) {
 		LLMBaseURL:     firstNonEmpty(os.Getenv(EnvLLMBaseURL), file.LLMBaseURL),
 		LLMModel:       firstNonEmpty(os.Getenv(EnvLLMModel), file.LLMModel),
 		LLMKeyEnv:      firstNonEmpty(os.Getenv(EnvLLMKeyEnv), file.LLMKeyEnv, DefaultLLMKeyEnv),
+		LLMSessionID:   firstNonEmpty(os.Getenv(EnvLLMSessionID), file.LLMSessionID),
 		WatchDirs:      file.WatchDirs,
 		SyncRoots:      file.SyncRoots,
 		SyncDisabled:   file.SyncDisabled,

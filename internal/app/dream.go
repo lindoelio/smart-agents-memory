@@ -429,9 +429,18 @@ func (a *App) dreamPlan(ctx context.Context, entries []memory.Entry) ([]DreamOpe
 			Operations []DreamOperation `json:"operations"`
 		}
 		if err := a.LLM.CompleteJSON(ctx, llm.Request{
-			SystemPrompt: "Consolidate durable memories. Return JSON {\"operations\":[...]} with action merge or update. Never touch pinned or hot memories. Every new_body must be non-empty English without credentials.",
-			UserPrompt:   "Memory group:\n" + string(data),
-			Temperature:  0,
+			SystemPrompt: "Consolidate durable memories. Return JSON {\"operations\":[...]}. Each operation is " +
+				"{\"action\":\"merge\" or \"update\",\"target_title\":\"...\",\"source_titles\":[...]," +
+				"\"new_title\":\"...\",\"new_body\":\"...\",\"description\":\"...\",\"category\":\"...\"," +
+				"\"keywords\":[...],\"usage_scenarios\":[...]}. Use the exact titles from the input. " +
+				"target_title is the entry that survives; source_titles lists the other entries folded into it by a merge. " +
+				"Only merge entries that state the same rule or fact; never merge distinct lessons because they share a topic or project, " +
+				"and prefer no operation over a lossy merge. new_title is optional and keeps the target title when empty. " +
+				"Every new_body is the full replacement body in English with the rule and its why, without credentials, " +
+				"and must preserve every concrete detail from the merged entries. Only include operations that actually change or merge entries. " +
+				"Never touch pinned or hot memories.",
+			UserPrompt:  "Memory group:\n" + string(data),
+			Temperature: 0,
 		}, &response); err != nil {
 			return nil, err
 		}

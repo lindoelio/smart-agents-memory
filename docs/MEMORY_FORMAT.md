@@ -60,18 +60,22 @@ keeps its shape.
 
 ## Project and worktree scope
 
-`project` is the repository slug. A project decision is repository-wide
-unless it also carries `worktree`, which names a linked Git worktree.
+`project` is the repository slug (`memory.Slugify` of the repository root's
+directory name). A project decision is repository-wide unless it also
+carries `worktree`, which names a linked Git worktree.
 
-The notes of a project live beside the corpus:
+The notes of a project live beside the corpus and use the same repository
+slug as the key:
 
 ```
-projects/<project>.md
-projects/<project>@<worktree>.md
+projects/<repo-slug>.md
+projects/<repo-slug>@<worktree>.md
 ```
 
 `brief` reads the notes and the scoped entries of the active repository and
-worktree. The note is optional: the entries alone are enough.
+worktree. The note is optional: the entries alone are enough. A note named
+after a human or old project name is not aliased to the slug; rename it to
+`projects/<repo-slug>.md` so the repository brief finds it.
 
 ## Team memory
 

@@ -21,8 +21,9 @@ is configured) in the configuration. When it is on, the adapter defaults to
 `http://127.0.0.1:8080/v1` for a local
 `smart-llm-gateway`, or to `https://api.openai.com/v1` when the key
 environment variable is set. The configuration stores the variable name,
-never the key. Without the toggle, `dream` runs deterministically; `recall
---llm` reports that no client is configured.
+never the key. `llm_session_id` is sent as `x-opencode-session` when set,
+which OpenCode Go requires for routing. Without the toggle, `dream` runs
+deterministically; `recall --llm` reports that no client is configured.
 
 ## Sync capture
 

@@ -53,6 +53,16 @@ that no entry backs.
 The folder names are changed by hand, before the command runs: the command
 moves the content, not the folders.
 
+## Project note names
+
+Project notes are addressed by the repository slug, the same key used in the
+`project` property of entries: `projects/<repo-slug>.md` and
+`projects/<repo-slug>@<worktree>.md`. Earlier stores sometimes named a note
+after a human project name (for example `projects/dizer.md`) while the
+entries used the repository slug (`dizer-app`). There is no automatic
+mapping: rename the note to `projects/<repo-slug>.md`. The content does not
+change and no index rebuild is needed.
+
 ## Moving the store to another machine
 
 The store is a folder. Copy it, or let the sync of the vault carry it:

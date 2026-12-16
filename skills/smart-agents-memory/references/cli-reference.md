@@ -28,10 +28,14 @@ Prints the hot tier and the index of the corpus (type, title, description);
 the index does not carry cold bodies. It also detects the repository and
 linked worktree from the working directory and prints `## Project` and
 `## Worktree` sections with the bodies of the scoped entries. Inside a Git
-repository it adds `## Team Memory (<repo-slug>)`. `--project` adds the
-notes of another project; `--global` disables project/worktree
-auto-detection, but the team store is still read. With `--query` it also
-runs the search.
+repository it adds `## Team Memory (<repo-slug>)`. `--project <repo-slug>`
+adds `## Project: <repo-slug>` with its optional note
+(`projects/<repo-slug>.md`) and its repository-wide cold entries. When the
+project exists only in worktree-scoped entries, the brief says which
+worktrees exist and points to `--worktree <id>`; an unknown explicit
+project warns with the list of known projects (exit code stays 0).
+`--global` disables project/worktree auto-detection, but the team store is
+still read. With `--query` it also runs the search.
 
 ### `add --scope <type> --title <title> --body <body>`
 
@@ -46,7 +50,7 @@ Records one durable memory.
 | `--native` | `minimax-user`, `minimax-agent`, `qwen` — where to project it |
 | `--tier` | `hot` or `cold` (default `cold`). `hot` enters every session |
 | `--pinned` | Protect the entry from automated edits, imports and consolidation |
-| `--project` | Repository or project slug; auto-detected for `--scope project` |
+| `--project` | Repository slug; auto-detected for `--scope project` |
 | `--worktree` | Worktree id, or `auto` to use the current linked worktree |
 | `--team` | Write to the Git-backed `.agents/memory/` instead of the private vault |
 | `--category` | Semantic category from the memory tree taxonomy |
@@ -99,9 +103,10 @@ category, usage scenarios, description and body, boosting the active project
 and worktree. The optional client is off until `llm_enabled` is true (or a
 base URL/model is configured); with the toggle on and no `llm_base_url`, the
 adapter uses
-`http://127.0.0.1:8080/v1`. `--llm` lets that model select the
-refs; every returned ref is validated. The default limits are 5 entries and
-12,000 characters.
+`http://127.0.0.1:8080/v1`. `llm_session_id`, when set, is sent as
+`x-opencode-session` (OpenCode Go requires it). `--llm` lets that model
+select the refs; every returned ref is validated. The default limits are 5
+entries and 12,000 characters.
 
 ### `dream [--dry-run] [--deterministic-only] [--min-dirty N]`
 

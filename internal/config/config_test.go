@@ -23,12 +23,13 @@ func TestLLMConfigurationUsesTheEnvironmentNames(t *testing.T) {
 	t.Setenv(EnvLLMBaseURL, "http://127.0.0.1:9999/v1")
 	t.Setenv(EnvLLMModel, "local-model")
 	t.Setenv(EnvLLMKeyEnv, "MY_LOCAL_KEY")
+	t.Setenv(EnvLLMSessionID, "sam-dream")
 	cfg, _, err := Resolve(Options{Vault: "disk", ConfigPath: filepath.Join(home, "missing.json")})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if cfg.LLMProvider != "openai" || cfg.LLMBaseURL != "http://127.0.0.1:9999/v1" ||
-		cfg.LLMModel != "local-model" || cfg.LLMKeyEnv != "MY_LOCAL_KEY" {
+		cfg.LLMModel != "local-model" || cfg.LLMKeyEnv != "MY_LOCAL_KEY" || cfg.LLMSessionID != "sam-dream" {
 		t.Fatalf("the llm configuration is %+v", cfg)
 	}
 }
@@ -53,6 +54,7 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 	file := File{
 		Vault: "disk", MemoryHome: "/tmp/memory", SyncRoots: map[string][]string{"cursor": {"/tmp/cursor"}},
 		SyncDisabled: []string{"codex"}, SyncMaxBytes: 1024, SyncInterval: "10m", WatchDirs: []string{"/tmp/watch"},
+		LLMSessionID: "sam-dream",
 	}
 	if err := Save(path, file); err != nil {
 		t.Fatal(err)
@@ -62,7 +64,8 @@ func TestSaveAndLoadRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	if loaded.Vault != "disk" || loaded.SyncRoots["cursor"][0] != "/tmp/cursor" ||
-		loaded.SyncDisabled[0] != "codex" || loaded.SyncMaxBytes != 1024 || loaded.SyncInterval != "10m" {
+		loaded.SyncDisabled[0] != "codex" || loaded.SyncMaxBytes != 1024 || loaded.SyncInterval != "10m" ||
+		loaded.LLMSessionID != "sam-dream" {
 		t.Fatalf("the loaded file is %+v", loaded)
 	}
 }

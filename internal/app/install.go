@@ -287,6 +287,7 @@ func (a *App) Install(ctx context.Context) (InstallResult, error) {
 				LLMBaseURL:     a.Cfg.LLMBaseURL,
 				LLMModel:       a.Cfg.LLMModel,
 				LLMKeyEnv:      a.Cfg.LLMKeyEnv,
+				LLMSessionID:   a.Cfg.LLMSessionID,
 				WatchDirs:      a.Cfg.WatchDirs,
 				SyncRoots:      a.Cfg.SyncRoots,
 				SyncDisabled:   a.Cfg.SyncDisabled,

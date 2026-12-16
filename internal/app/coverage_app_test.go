@@ -825,3 +825,19 @@ func TestMigrateEdgeCases(t *testing.T) {
 		}
 	})
 }
+
+// noteListerErrorVault lists project notes but fails the listing.
+type noteListerErrorVault struct{ vault.Vault }
+
+func (v *noteListerErrorVault) ProjectNoteNames(context.Context) ([]string, error) {
+	return nil, errors.New("note list failed")
+}
+
+func TestBriefPropagatesTheProjectNoteListFailure(t *testing.T) {
+	h := newHarness(t, "obsidian")
+	h.app.Vault = &noteListerErrorVault{Vault: h.app.Vault}
+	_, err := h.app.Brief(context.Background(), app.BriefOptions{Project: "demo", ProjectExplicit: true})
+	if err == nil || !strings.Contains(err.Error(), "note list failed") {
+		t.Fatalf("the note list failure was swallowed: %v", err)
+	}
+}
